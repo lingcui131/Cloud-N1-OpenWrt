@@ -1,8 +1,20 @@
 #!/bin/bash
 set -e
 
+export GIT_TERMINAL_PROMPT=0
+
+# 安全克隆：单个第三方仓库失效时仅警告并跳过，不中断整次构建
+safe_clone() {
+  local target="$1"
+  shift
+  if ! git clone --depth=1 "$@" "$target"; then
+    echo "[WARN] 克隆失败，已自动跳过: $target ($*)"
+    rm -rf "$target"
+  fi
+}
+
+# 1. 添加可用第三方源（已移除无法匿名拉取的 kwrt）
 cat >> feeds.conf.default <<'EOF'
-src-git kwrt https://github.com/kiddin9/kwrt-packages.git
 src-git small8 https://github.com/kenzok8/small-package.git
 src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main
 src-git istore https://github.com/linkease/istore.git;main
@@ -10,44 +22,55 @@ EOF
 
 ./scripts/feeds update -a
 
-rm -rf feeds/packages/lang/golang
-git clone --depth=1 -b 26.x https://github.com/sbwml/packages_lang_golang feeds/packages/lang/golang
+# 2. 安全升级 Golang（拉取成功再替换，失败则保留默认版本）
+if git clone --depth=1 -b 26.x https://github.com/sbwml/packages_lang_golang /tmp/golang_new \
+   || git clone --depth=1 -b 25.x https://github.com/sbwml/packages_lang_golang /tmp/golang_new; then
+  rm -rf feeds/packages/lang/golang
+  mv /tmp/golang_new feeds/packages/lang/golang
+else
+  echo "[WARN] 第三方 Golang 拉取失败，保留 ImmortalWrt 默认 Golang"
+  rm -rf /tmp/golang_new
+fi
 
-rm -rf feeds/kwrt/luci-app-nikki feeds/kwrt/nikki feeds/kwrt/mihomo*
-rm -rf feeds/small8/luci-app-nikki feeds/small8/nikki feeds/small8/mihomo*
-rm -rf feeds/kwrt/luci-app-openlist2 feeds/kwrt/openlist2 feeds/small8/luci-app-openlist2 feeds/small8/openlist2
-rm -rf feeds/kwrt/luci-app-lucky feeds/kwrt/lucky feeds/small8/luci-app-lucky feeds/small8/lucky
-rm -rf feeds/kwrt/luci-app-easytier feeds/kwrt/easytier feeds/small8/luci-app-easytier feeds/small8/easytier
-rm -rf feeds/kwrt/luci-app-run feeds/small8/luci-app-run
-rm -rf feeds/kwrt/luci-theme-vantage feeds/small8/luci-theme-vantage
-rm -rf feeds/small8/luci-app-mosdns feeds/small8/mosdns feeds/kwrt/luci-app-mosdns feeds/kwrt/mosdns
-
+# 3. 克隆独立插件与主题仓库
 mkdir -p package/custom
-git clone --depth=1 https://github.com/anothaDev/luci-theme-vantage.git package/custom/luci-theme-vantage
-git clone --depth=1 https://github.com/sbwml/luci-app-openlist2.git package/custom/luci-app-openlist2
-git clone --depth=1 https://github.com/sbwml/luci-app-mosdns.git package/custom/luci-app-mosdns
-git clone --depth=1 https://github.com/gdy666/luci-app-lucky.git package/custom/luci-app-lucky
-git clone --depth=1 https://github.com/EasyTier/luci-app-easytier.git package/custom/luci-app-easytier
-git clone --depth=1 https://github.com/wukongdaily/luci-app-run.git package/custom/luci-app-run
-git clone --depth=1 https://github.com/Tokisaki-Galaxy/luci-app-tailscale-community.git package/custom/luci-app-tailscale-community
-git clone --depth=1 https://github.com/sirpdboy/luci-app-taskplan.git package/custom/luci-app-taskplan
-git clone --depth=1 https://github.com/sirpdboy/luci-app-parentcontrol.git package/custom/luci-app-parentcontrol
-git clone --depth=1 https://github.com/muink/luci-app-natmapt.git package/custom/luci-app-natmapt
+safe_clone package/custom/luci-theme-vantage https://github.com/anothaDev/luci-theme-vantage.git
+safe_clone package/custom/luci-app-openlist2 https://github.com/sbwml/luci-app-openlist2.git
+safe_clone package/custom/luci-app-mosdns https://github.com/sbwml/luci-app-mosdns.git
+safe_clone package/custom/luci-app-lucky https://github.com/gdy666/luci-app-lucky.git
+safe_clone package/custom/luci-app-easytier https://github.com/EasyTier/luci-app-easytier.git
+safe_clone package/custom/luci-app-run https://github.com/wukongdaily/luci-app-run.git
+safe_clone package/custom/luci-app-tailscale-community https://github.com/Tokisaki-Galaxy/luci-app-tailscale-community.git
+safe_clone package/custom/luci-app-taskplan https://github.com/sirpdboy/luci-app-taskplan.git
+safe_clone package/custom/luci-app-parentcontrol https://github.com/sirpdboy/luci-app-parentcontrol.git
+safe_clone package/custom/luci-app-natmapt https://github.com/muink/luci-app-natmapt.git
 
-git clone --depth=1 https://github.com/huladabang/luci-theme-maofan.git package/custom/luci-theme-maofan
-git clone --depth=1 https://github.com/VizzleTF/luci-theme-footstrap.git package/custom/luci-theme-footstrap
-git clone --depth=1 https://github.com/mrjoechen/luci-theme-carbon.git package/custom/luci-theme-carbon
-git clone --depth=1 https://github.com/itsmaiGe/luci-theme-7dollar.git package/custom/luci-theme-7dollar
-git clone --depth=1 https://github.com/eamonxg/luci-theme-shadcn.git package/custom/luci-theme-shadcn
-git clone --depth=1 https://github.com/eamonxg/luci-theme-aurora.git package/custom/luci-theme-aurora
-git clone --depth=1 https://github.com/zzsj0928/luci-theme-liquid.git package/custom/luci-theme-liquid
-git clone --depth=1 https://github.com/de-quenx/luci-theme-luxe.git package/custom/luci-theme-luxe
-git clone --depth=1 -b package https://github.com/LazuliKao/luci-theme-fluent.git package/custom/luci-theme-fluent
-git clone --depth=1 https://github.com/KawaiiHachimi/luci-theme-material3.git package/custom/luci-theme-material3
-git clone --depth=1 https://github.com/sirpdboy/luci-theme-kucat.git package/custom/luci-theme-kucat
+safe_clone package/custom/luci-theme-maofan https://github.com/huladabang/luci-theme-maofan.git
+safe_clone package/custom/luci-theme-footstrap https://github.com/VizzleTF/luci-theme-footstrap.git
+safe_clone package/custom/luci-theme-carbon https://github.com/mrjoechen/luci-theme-carbon.git
+safe_clone package/custom/luci-theme-7dollar https://github.com/itsmaiGe/luci-theme-7dollar.git
+safe_clone package/custom/luci-theme-shadcn https://github.com/eamonxg/luci-theme-shadcn.git
+safe_clone package/custom/luci-theme-aurora https://github.com/eamonxg/luci-theme-aurora.git
+safe_clone package/custom/luci-theme-liquid https://github.com/zzsj0928/luci-theme-liquid.git
+safe_clone package/custom/luci-theme-luxe https://github.com/de-quenx/luci-theme-luxe.git
+safe_clone package/custom/luci-theme-fluent -b package https://github.com/LazuliKao/luci-theme-fluent.git
+safe_clone package/custom/luci-theme-material3 https://github.com/KawaiiHachimi/luci-theme-material3.git
+safe_clone package/custom/luci-theme-kucat https://github.com/sirpdboy/luci-theme-kucat.git
 
+# 4. 清理 small8 中的损坏包与已拉取成功的重名包，并刷新本地索引
+rm -rf feeds/small8/sunpanel
+rm -rf feeds/small8/luci-app-nikki feeds/small8/nikki feeds/small8/mihomo*
+[ -d package/custom/luci-app-openlist2 ] && rm -rf feeds/small8/luci-app-openlist2 feeds/small8/openlist2
+[ -d package/custom/luci-app-lucky ] && rm -rf feeds/small8/luci-app-lucky feeds/small8/lucky
+[ -d package/custom/luci-app-easytier ] && rm -rf feeds/small8/luci-app-easytier feeds/small8/easytier
+[ -d package/custom/luci-app-run ] && rm -rf feeds/small8/luci-app-run
+[ -d package/custom/luci-theme-vantage ] && rm -rf feeds/small8/luci-theme-vantage
+[ -d package/custom/luci-app-mosdns ] && rm -rf feeds/small8/luci-app-mosdns feeds/small8/mosdns
+
+./scripts/feeds update -i
+
+# 5. 安装 feeds（主源优先，强制覆盖 nikki，再用 small8 和 istore 补缺）
 ./scripts/feeds install -a
 ./scripts/feeds install -a -p nikki -f
-./scripts/feeds install -a -p kwrt
 ./scripts/feeds install -a -p small8
 ./scripts/feeds install -a -p istore
