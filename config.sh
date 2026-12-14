@@ -87,6 +87,7 @@ PLUGINS=(
 
 THEMES=(
   luci-theme-vantage
+  luci-i18n-vantage-theme-zh-cn
   luci-app-vantage
   luci-theme-argon
   luci-app-argon-config

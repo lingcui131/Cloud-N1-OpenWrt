@@ -90,7 +90,7 @@ jobs:
           ls -lh openwrt/out_rootfs/
 
       - name: Package Phicomm N1 image (Flippy)
-        uses: ophub/flippy-openwrt-actions@main
+        uses: ophub/amlogic-s9xxx-openwrt@main
         with:
           openwrt_path: openwrt/out_rootfs/*rootfs.tar.gz
           openwrt_board: s905d
@@ -110,5 +110,5 @@ jobs:
             - 默认主题：`Vantage`
             - 默认账号：`root`（默认空密码，首次登录请设置）
           files: |
-            openwrt/out/*.img.gz
+            ${{ env.PACKAGED_OUTPUTPATH }}/*
             openwrt/bin/targets/armsr/armv8/config.buildinfo
