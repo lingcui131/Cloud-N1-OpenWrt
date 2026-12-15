@@ -23,7 +23,7 @@ EOF
 ./scripts/feeds update -a
 
 # 2. 安全升级 Golang（拉取成功再替换，失败则保留默认版本）
-if git clone --depth=1 -b 26.x https://github.com/sbwml/packages_lang_golang /tmp/golang_new \
+if git clone --depth=1 -b 27.x https://github.com/sbwml/packages_lang_golang /tmp/golang_new \
    || git clone --depth=1 -b 25.x https://github.com/sbwml/packages_lang_golang /tmp/golang_new; then
   rm -rf feeds/packages/lang/golang
   mv /tmp/golang_new feeds/packages/lang/golang
