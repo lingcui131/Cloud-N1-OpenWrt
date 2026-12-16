@@ -21,6 +21,7 @@ src-git istore https://github.com/linkease/istore.git;main
 EOF
 
 ./scripts/feeds update -a
+[ -f feeds/packages/net/mosquitto/Makefile ] && sed -i "s/47d66fc98d9f8714bdc700dfe690dbe80c9fbe93c00a21b04dc61d00e1667b34/dc815cbd9f27db2fa7fcb06390f7ec1d65b5300827f4c1c7402e62ce9cfd5660/g" feeds/packages/net/mosquitto/Makefile
 
 # 2. 安全升级 Golang（拉取成功再替换，失败则保留默认版本）
 if git clone --depth=1 -b 27.x https://github.com/sbwml/packages_lang_golang /tmp/golang_new \

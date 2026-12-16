@@ -19,6 +19,7 @@ env:
   REPO_URL: https://github.com/immortalwrt/immortalwrt
   REPO_BRANCH: openwrt-25.12
   TZ: Asia/Shanghai
+  CCACHE_MAXSIZE: 2.5G
 
 jobs:
   build:
@@ -49,6 +50,18 @@ jobs:
       - name: Clone ImmortalWrt source
         run: |
           git clone --depth=1 -b $REPO_BRANCH $REPO_URL openwrt
+
+      - name: Restore build cache (dl / ccache / go-build)
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: |
+            openwrt/dl
+            openwrt/.ccache
+            openwrt/tmp/go-build
+          key: n1-2512-cache-${{ github.run_id }}
+          restore-keys: |
+            n1-2512-cache-
 
       - name: Load custom feeds & packages (script.sh)
         run: |
@@ -81,7 +94,24 @@ jobs:
         run: |
           cd openwrt
           echo "Compiling with $(nproc) threads..."
-          make -j$(nproc) || make -j1 V=s
+          if ! make -j$(nproc); then
+            echo "=== 并行编译失败，切换单线程定位报错 ==="
+            make -j1 V=s > build_err.log 2>&1 || true
+            echo "=== 报错末尾 150 行 ==="
+            tail -n 150 build_err.log
+            exit 1
+          fi
+
+      - name: Save build cache (preserve even on failure)
+        if: ${{ success() || failure() }}
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: |
+            openwrt/dl
+            openwrt/.ccache
+            openwrt/tmp/go-build
+          key: n1-2512-cache-${{ github.run_id }}
 
       - name: Prepare rootfs for N1 packaging
         run: |
@@ -89,7 +119,7 @@ jobs:
           cp openwrt/bin/targets/armsr/armv8/*rootfs.tar.gz openwrt/out_rootfs/
           ls -lh openwrt/out_rootfs/
 
-      - name: Package Phicomm N1 image (Flippy)
+      - name: Package Phicomm N1 image (ophub)
         uses: ophub/amlogic-s9xxx-openwrt@main
         with:
           openwrt_path: openwrt/out_rootfs/*rootfs.tar.gz
