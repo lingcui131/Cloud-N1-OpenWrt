@@ -52,7 +52,6 @@ PLUGINS=(
   luci-app-p910nd
   luci-app-openvpn-plus
   luci-app-openvpn-server
-  luci-app-openlist2
   luci-app-oaf
   luci-app-nlbwmon
   luci-app-parentcontrol

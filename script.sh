@@ -36,7 +36,6 @@ fi
 # 3. 克隆独立插件与主题仓库
 mkdir -p package/custom
 safe_clone package/custom/luci-theme-vantage https://github.com/anothaDev/luci-theme-vantage.git
-safe_clone package/custom/luci-app-openlist2 https://github.com/sbwml/luci-app-openlist2.git
 safe_clone package/custom/luci-app-mosdns https://github.com/sbwml/luci-app-mosdns.git
 safe_clone package/custom/luci-app-lucky https://github.com/gdy666/luci-app-lucky.git
 safe_clone package/custom/luci-app-easytier https://github.com/EasyTier/luci-app-easytier.git
@@ -61,7 +60,6 @@ safe_clone package/custom/luci-theme-kucat https://github.com/sirpdboy/luci-them
 # 4. 清理 small8 中的损坏包与已拉取成功的重名包，并刷新本地索引
 rm -rf feeds/small8/sunpanel
 rm -rf feeds/small8/luci-app-nikki feeds/small8/nikki feeds/small8/mihomo*
-[ -d package/custom/luci-app-openlist2 ] && rm -rf feeds/small8/luci-app-openlist2 feeds/small8/openlist2
 [ -d package/custom/luci-app-lucky ] && rm -rf feeds/small8/luci-app-lucky feeds/small8/lucky
 [ -d package/custom/luci-app-easytier ] && rm -rf feeds/small8/luci-app-easytier feeds/small8/easytier
 [ -d package/custom/luci-app-run ] && rm -rf feeds/small8/luci-app-run
