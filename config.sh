@@ -82,8 +82,6 @@ PLUGINS=(
   luci-app-ttyd
   nikki
   luci-app-nikki
-  honk
-  luci-app-honk
 )
 
 THEMES=(
