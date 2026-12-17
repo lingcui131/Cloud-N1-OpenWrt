@@ -141,3 +141,6 @@ for pkg in "${PLUGINS[@]}" "${THEMES[@]}"; do
     echo "[MISSING] $pkg"
   fi
 done
+  kmod-wireguard
+  wireguard-tools
+  luci-proto-wireguard

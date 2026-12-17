@@ -70,6 +70,7 @@ rm -rf feeds/small8/luci-app-nikki feeds/small8/nikki feeds/small8/mihomo*
 
 # 5. 安装 feeds（主源优先，强制覆盖 nikki，再用 small8 和 istore 补缺）
 ./scripts/feeds install -a
+rm -rf dl/go-mod-cache/google.golang.org/protobuf@v1.36.12 build_dir/target-aarch64_generic_musl/mosdns-* staging_dir/target-aarch64_generic_musl/stamp/.mosdns_installed
 ./scripts/feeds install -a -p nikki -f
 ./scripts/feeds install -a -p small8
 ./scripts/feeds install -a -p istore
