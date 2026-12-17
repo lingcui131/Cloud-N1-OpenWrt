@@ -3,6 +3,10 @@ set -e
 
 export GIT_TERMINAL_PROMPT=0
 
+# 清掉跨轮次恢复的 Go 模块/构建缓存：失败轮次保存的缓存会污染下一轮，
+# 表现为每次换一个 Go 包编译失败。dl 里的源码包缓存保留。
+rm -rf dl/go-mod-cache tmp/go-build
+
 # 安全克隆：单个第三方仓库失效时仅警告并跳过，不中断整次构建
 safe_clone() {
   local target="$1"
@@ -23,15 +27,9 @@ EOF
 ./scripts/feeds update -a
 [ -f feeds/packages/net/mosquitto/Makefile ] && sed -i "s/47d66fc98d9f8714bdc700dfe690dbe80c9fbe93c00a21b04dc61d00e1667b34/dc815cbd9f27db2fa7fcb06390f7ec1d65b5300827f4c1c7402e62ce9cfd5660/g" feeds/packages/net/mosquitto/Makefile
 
-# 2. 安全升级 Golang（拉取成功再替换，失败则保留默认版本）
-if git clone --depth=1 -b 27.x https://github.com/sbwml/packages_lang_golang /tmp/golang_new \
-   || git clone --depth=1 -b 25.x https://github.com/sbwml/packages_lang_golang /tmp/golang_new; then
-  rm -rf feeds/packages/lang/golang
-  mv /tmp/golang_new feeds/packages/lang/golang
-else
-  echo "[WARN] 第三方 Golang 拉取失败，保留 ImmortalWrt 默认 Golang"
-  rm -rf /tmp/golang_new
-fi
+# 2. Golang 保持 ImmortalWrt 官方多版本布局（golang1.26 默认 / golang1.27 给 tailscale）。
+# 不要用 sbwml 单版本布局整体替换 lang/golang：会删掉 golang1.26/golang1.27，
+# 并强制所有 Go 包用 1.27 编译，mosdns(quic-go) 等会轮流编译失败。
 
 # 3. 克隆独立插件与主题仓库
 mkdir -p package/custom
@@ -70,7 +68,6 @@ rm -rf feeds/small8/luci-app-nikki feeds/small8/nikki feeds/small8/mihomo*
 
 # 5. 安装 feeds（主源优先，强制覆盖 nikki，再用 small8 和 istore 补缺）
 ./scripts/feeds install -a
-rm -rf dl/go-mod-cache/google.golang.org/protobuf@v1.36.12 build_dir/target-aarch64_generic_musl/mosdns-* staging_dir/target-aarch64_generic_musl/stamp/.mosdns_installed
 ./scripts/feeds install -a -p nikki -f
 ./scripts/feeds install -a -p small8
 ./scripts/feeds install -a -p istore

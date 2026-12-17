@@ -81,6 +81,9 @@ PLUGINS=(
   luci-app-ttyd
   nikki
   luci-app-nikki
+  kmod-wireguard
+  wireguard-tools
+  luci-proto-wireguard
 )
 
 THEMES=(
@@ -141,6 +144,3 @@ for pkg in "${PLUGINS[@]}" "${THEMES[@]}"; do
     echo "[MISSING] $pkg"
   fi
 done
-  kmod-wireguard
-  wireguard-tools
-  luci-proto-wireguard
